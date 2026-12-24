@@ -245,6 +245,8 @@ main {
 }
 
 .stat {
+    /* las unidades van en minúscula: m y kg */
+    text-transform: none;
     background-color: var(--clr-gray);
     padding: .25rem .5rem;
     border-radius: 100vmax;
