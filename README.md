@@ -1,6 +1,6 @@
 # POKEDEX
 
-Ejercicio de primeros pasos con JavaScript vanilla: una Pokédex que consume la PokéAPI pública para listar y filtrar Pokémon por tipo.
+Ejercicio de primeros pasos con JavaScript vanilla: una Pokédex que consume la PokéAPI pública para listar los primeros 151 Pokémon, filtrarlos por tipo, buscarlos por nombre y guardar favoritos.
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
@@ -10,6 +10,12 @@ Ejercicio de primeros pasos con JavaScript vanilla: una Pokédex que consume la 
 ## Contexto
 
 Práctica de autoestudio para reforzar HTML, CSS y JavaScript vanilla consumiendo una API REST pública. El ejercicio se centra en `fetch`, manipulación del DOM y filtrado por tipos de Pokémon.
+
+## Funciones
+
+- Lista de los primeros 151 Pokémon ordenados por número, con altura y peso.
+- Filtro por tipo y búsqueda por nombre, que se pueden combinar.
+- Favoritos guardados en el `localStorage` del navegador.
 
 ## Tecnologías
 
