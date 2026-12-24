@@ -6,15 +6,28 @@ const btnOcultarFavoritos = document.querySelector("#ocultar-favoritos");
 let URL = "https://pokeapi.co/api/v2/pokemon/";
 let todosLosPokemon = [];
 let modoFavoritos = false;
+let tipoActivo = "ver-todos";
+let cargando = true;
 
 
-for (let i = 1; i <= 151; i++) {
-    fetch(URL + i)
-        .then((response) => response.json())
-        .then(data => {
-            todosLosPokemon.push(data);
-            mostrarPokemon(data);
-        })
+// Se cargan una sola vez; los filtros trabajan sobre este arreglo ya ordenado por número
+async function cargarPokemon() {
+    actualizarVista();
+
+    const peticiones = [];
+    for (let i = 1; i <= 151; i++) {
+        peticiones.push(fetch(URL + i).then((response) => response.json()));
+    }
+
+    // allSettled: si falla un Pokémon, los demás se muestran igual
+    const resultados = await Promise.allSettled(peticiones);
+    todosLosPokemon = resultados
+        .filter(resultado => resultado.status === "fulfilled")
+        .map(resultado => resultado.value)
+        .sort((a, b) => a.id - b.id);
+
+    cargando = false;
+    actualizarVista();
 }
 
 
@@ -114,114 +127,61 @@ function mostrarPokemon(poke, mostrarBotonFavorito = true) {
 }
 
 
-function filtrarPorNombre(nombre) {
-    const nombreLower = nombre.toLowerCase().trim();
-    listaPokemon.innerHTML = "";
-    
-    if (modoFavoritos) {
-        const favoritos = obtenerFavoritos();
-        favoritos.forEach(poke => {
-            if (poke.name.toLowerCase().includes(nombreLower)) {
-                mostrarPokemon(poke);
-            }
-        });
-    } else {
-        todosLosPokemon.forEach(poke => {
-            if (poke.name.toLowerCase().includes(nombreLower)) {
-                mostrarPokemon(poke);
-            }
-        });
-    }
+function mostrarMensaje(texto) {
+    listaPokemon.innerHTML = `<p class="sin-resultados">${texto}</p>`;
 }
 
 
 function actualizarVista() {
-    const nombreBusqueda = inputBusqueda.value;
-    
+    const nombre = inputBusqueda.value.toLowerCase().trim();
+    let lista;
+
     if (modoFavoritos) {
-        mostrarFavoritos();
-    } else if (nombreBusqueda) {
-        filtrarPorNombre(nombreBusqueda);
+        lista = obtenerFavoritos();
+        if (lista.length === 0) {
+            mostrarMensaje("No tienes pokemon favoritos aún.");
+            return;
+        }
     } else {
-        mostrarTodos();
+        if (cargando) {
+            mostrarMensaje("Cargando pokemon...");
+            return;
+        }
+        if (todosLosPokemon.length === 0) {
+            mostrarMensaje("No se pudieron cargar los pokemon. Recarga la página.");
+            return;
+        }
+        lista = todosLosPokemon.filter(poke =>
+            tipoActivo === "ver-todos" || poke.types.some(type => type.type.name === tipoActivo)
+        );
     }
-}
 
+    lista = lista.filter(poke => poke.name.toLowerCase().includes(nombre));
 
-function mostrarTodos() {
-    listaPokemon.innerHTML = "";
-    todosLosPokemon.forEach(poke => mostrarPokemon(poke));
-}
-
-
-function mostrarFavoritos() {
-    listaPokemon.innerHTML = "";
-    const favoritos = obtenerFavoritos();
-    
-    if (favoritos.length === 0) {
-        listaPokemon.innerHTML = '<p class="sin-resultados">No tienes pokemon favoritos aún.</p>';
+    if (lista.length === 0) {
+        const tipo = !modoFavoritos && tipoActivo !== "ver-todos" ? ` en el tipo ${tipoActivo}` : "";
+        mostrarMensaje(`No se encontraron pokemon${tipo}.`);
         return;
     }
-    
-    favoritos.forEach(poke => mostrarPokemon(poke));
+
+    listaPokemon.innerHTML = "";
+    lista.forEach(poke => mostrarPokemon(poke));
 }
 
 
-inputBusqueda.addEventListener('input', (e) => {
-    const nombre = e.target.value;
-    if (nombre) {
-        filtrarPorNombre(nombre);
-    } else {
-        if (modoFavoritos) {
-            mostrarFavoritos();
-        } else {
-            mostrarTodos();
-        }
-    }
-});
-
-
-btnMostrarFavoritos.addEventListener('click', () => {
-    modoFavoritos = true;
-    btnMostrarFavoritos.style.display = 'none';
-    btnOcultarFavoritos.style.display = 'block';
+function cambiarModo(favoritos, tipo = "ver-todos") {
+    modoFavoritos = favoritos;
+    tipoActivo = tipo;
+    btnMostrarFavoritos.style.display = favoritos ? 'none' : 'block';
+    btnOcultarFavoritos.style.display = favoritos ? 'block' : 'none';
     inputBusqueda.value = '';
-    mostrarFavoritos();
-});
+    actualizarVista();
+}
 
 
-btnOcultarFavoritos.addEventListener('click', () => {
-    modoFavoritos = false;
-    btnMostrarFavoritos.style.display = 'block';
-    btnOcultarFavoritos.style.display = 'none';
-    inputBusqueda.value = '';
-    mostrarTodos();
-});
+inputBusqueda.addEventListener('input', actualizarVista);
+btnMostrarFavoritos.addEventListener('click', () => cambiarModo(true));
+btnOcultarFavoritos.addEventListener('click', () => cambiarModo(false));
+botonesHeader.forEach(boton => boton.addEventListener('click', () => cambiarModo(false, boton.id)));
 
-
-botonesHeader.forEach(boton => boton.addEventListener("click", (event) => {
-    const botonId = event.currentTarget.id;
-    modoFavoritos = false;
-    btnMostrarFavoritos.style.display = 'block';
-    btnOcultarFavoritos.style.display = 'none';
-    inputBusqueda.value = '';
-
-    listaPokemon.innerHTML = "";
-
-    for (let i = 1; i <= 151; i++) {
-        fetch(URL + i)
-            .then((response) => response.json())
-            .then(data => {
-
-                if(botonId === "ver-todos") {
-                    mostrarPokemon(data);
-                } else {
-                    const tipos = data.types.map(type => type.type.name);
-                    if (tipos.some(tipo => tipo.includes(botonId))) {
-                        mostrarPokemon(data);
-                    }
-                }
-
-            })
-    }
-}))
+cargarPokemon();
