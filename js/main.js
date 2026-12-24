@@ -58,6 +58,7 @@ function toggleFavorito(poke) {
     actualizarVista();
 }
 
+// La PokéAPI entrega la altura en decímetros y el peso en hectogramos
 function mostrarPokemon(poke, mostrarBotonFavorito = true) {
 
     let tipos = poke.types.map((type) => `<p class="${type.type.name} tipo">${type.type.name}</p>`);
@@ -93,8 +94,8 @@ function mostrarPokemon(poke, mostrarBotonFavorito = true) {
                 ${tipos}
             </div>
             <div class="pokemon-stats">
-                <p class="stat">${poke.height}m</p>
-                <p class="stat">${poke.weight}kg</p>
+                <p class="stat">${poke.height / 10} m</p>
+                <p class="stat">${poke.weight / 10} kg</p>
             </div>
             ${botonFavorito}
         </div>
